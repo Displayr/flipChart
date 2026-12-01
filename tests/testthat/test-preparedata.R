@@ -1306,6 +1306,42 @@ test_that("Automatic crosstab of two input variables",
 
 })
 
+test_that("Crosstab with no complete cases gives a user error",
+{
+    x <- c(NA, 9, NA, 7, NA)
+    group <- c(1, 1, 1, 2, 2)
+    no.cases <- rep(FALSE, 5)
+    msg <- "There is not enough data to create a plot."
+
+    expect_error(suppressWarnings(PrepareData("Column", subset = no.cases,
+                                              input.data.raw = list(X = x, Y = group))),
+                 msg, fixed = TRUE, class = "UserError")
+    expect_error(suppressWarnings(PrepareData("Column", subset = no.cases, weights = rep(2, 5),
+                                              input.data.raw = list(X = x, Y = group))),
+                 msg, fixed = TRUE, class = "UserError")
+    expect_error(suppressWarnings(PrepareData("Column", subset = no.cases,
+                                              input.data.raw = list(X = factor(c("a", "b", "a", "b", "a")),
+                                                                    Y = group))),
+                 msg, fixed = TRUE, class = "UserError")
+    expect_error(PrepareData("Column", subset = c(TRUE, FALSE, TRUE, FALSE, TRUE),
+                             input.data.raw = list(X = x, Y = group)),
+                 msg, fixed = TRUE, class = "UserError")
+    expect_error(PrepareData("Column", input.data.raw = list(X = x, Y = c(1, NA, 1, NA, 2))),
+                 msg, fixed = TRUE, class = "UserError")
+
+    # Category "b" has no numeric value, so it is missing once averaged.
+    rating <- structure(factor(c("a", "b", "a", "b", "a")), values = c(a = 1, b = NaN),
+                        sourcevalues = c(a = 1, b = 2), codeframe = list(a = 1, b = 2))
+    expect_error(PrepareData("Column", subset = c(FALSE, TRUE, FALSE, TRUE, FALSE),
+                             categorical.as.binary = FALSE,
+                             input.data.raw = list(X = rating, Y = group)),
+                 msg, fixed = TRUE, class = "UserError")
+
+    z <- PrepareData("Column", subset = c(TRUE, TRUE, FALSE, TRUE, FALSE),
+                     input.data.raw = list(X = x, Y = group))
+    expect_equal(z$data[1:2], c('1' = 9, '2' = 7))
+})
+
 test_that("Pasted data with dates and date.format arg",
 {
     ## list(get0("formPastedData"), get0("formPastedFactor"), get0("formPastedColumnNames"),

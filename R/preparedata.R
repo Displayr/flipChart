@@ -656,15 +656,22 @@ isScatter <- function(chart.type)
 }
 
 #' @importFrom verbs Sum
+#' @importFrom flipStandardCharts ErrorIfNotEnoughData
+#' @importFrom stats complete.cases
 crosstabOneVariable <- function(x, group, weights = NULL,
         categorical.as.binary = FALSE, as.percentages = FALSE)
 {
     data <- data.frame(x = x, y = group)
     data$w <- if (is.null(weights)) rep.int(1L, NROW(data)) else weights
-
-    if (is.numeric(x) || !categorical.as.binary)
-    {
+    average <- is.numeric(x) || !categorical.as.binary
+    if (average)
         data$x <- AsNumeric(data$x, binary = FALSE)
+    # aggregate() in Table() errors when no row is complete, so check after AsNumeric,
+    # which makes a category with no numeric value missing.
+    ErrorIfNotEnoughData(data[complete.cases(data), , drop = FALSE])
+
+    if (average)
+    {
         if (!is.null(weights))
         {
             data$xw <- data$x * weights
